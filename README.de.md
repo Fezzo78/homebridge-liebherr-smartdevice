@@ -2,24 +2,65 @@
 
 [English](README.md) | **Deutsch**
 
-Inoffizielles Homebridge-Plugin für Liebherr-SmartDevice-Geräte über die Liebherr SmartDevice HomeAPI (Beta).
+Inoffizielles Homebridge-Plugin, das Liebherr-SmartDevice-Kühlschränke, -Gefriergeräte und -Weinschränke in Apple Home einbindet, über die Liebherr SmartDevice HomeAPI (Beta, Cloud).
 
 ## Voraussetzungen
-- Gerät ist in der Liebherr-SmartDevice-App eingerichtet und im WLAN
+- Liebherr-Gerät ist in der SmartDevice-App eingerichtet und im WLAN
+- Ein HomeAPI-Schlüssel
 - Homebridge 1.8 oder neuer (auch 2.x), Node.js 22, 24 oder 26
+- Internetverbindung
 
-## API-Schlüssel
-In der SmartDevice-App in den Einstellungen die HomeAPI (Beta) aktivieren und den Schlüssel kopieren. Er wird nur einmal angezeigt.
+## Installation
+In der Homebridge-Oberfläche unter **Plugins** nach `homebridge-liebherr-smartdevice` suchen und auf **Installieren** klicken.
+
+## API-Schlüssel holen
+In der SmartDevice-App in den Einstellungen die HomeAPI (Beta) aktivieren, den Schlüssel erzeugen und kopieren. Er wird nur einmal angezeigt. Ein neuer Schlüssel macht den alten ungültig.
 
 ## Einstellungen
-`{ "platform": "LiebherrSmartDevice", "apiKey": "...", "pollSeconds": 30, "language": "de" }`
+| Feld | Schlüssel | Bedeutung |
+|---|---|---|
+| Name | `name` | Name der Plattform (Standard: Liebherr) |
+| API-Schlüssel | `apiKey` | Pflichtfeld |
+| Abfrageintervall | `pollSeconds` | Sekunden zwischen Aktualisierungen, mindestens 30 (Standard) |
+| Sprache | `language` | `en` (Standard) oder `de`: Namen und Log-Meldungen |
 
-## In der Home-App
-Je nach Gerät: Temperatur je Zone (Thermostat), SuperCool, SuperFrost, Party- und Nachtmodus, Eiswürfelbereiter, MaxIce, Türöffner (Schalter), Präsentationslicht (Lampe), HydroBreeze (Ventilator). BioFreshPlus wird noch nicht unterstützt.
+Manueller Eintrag in der `config.json`:
 
-## Gut zu wissen
-- Die Werte werden abgefragt, Änderungen erscheinen erst nach etwa 30 Sekunden.
-- Der API-Schlüssel steht im Klartext in der `config.json`.
+```json
+{ "platform": "LiebherrSmartDevice", "apiKey": "DEIN-SCHLUESSEL", "pollSeconds": 30, "language": "de" }
+```
+
+## Das siehst du in der Home-App
+Jedes Gerät ist ein Zubehör. Angelegt werden nur die Funktionen, die dein Gerät meldet.
+
+| Funktion | Typ in Home | Hinweis |
+|---|---|---|
+| Temperatur je Zone | Thermostat (nur Kühlen) | Zeigt und setzt die Solltemperatur |
+| SuperCool, SuperFrost | Schalter | |
+| Partymodus, Nachtmodus | Schalter | |
+| Eiswürfelbereiter, MaxIce | Schalter | MaxIce nur, falls unterstützt |
+| Tür öffnen | Schalter | Geräte mit automatischer Türöffnung |
+| Präsentationslicht | Lampe | Helligkeit einstellbar |
+| HydroBreeze | Ventilator | Aus, niedrig, mittel, hoch |
+
+Dienste können in der Home-App umbenannt werden, die Namen bleiben nach einem Neustart erhalten. Ein späterer Sprachwechsel benennt vorhandene Dienste nicht um.
+
+## Einschränkungen
+- BioFreshPlus wird noch nicht unterstützt.
+- Keine Tür- oder Temperaturalarme.
+- Die Werte werden abgefragt, Änderungen von außen erscheinen verzögert.
+- Die HomeAPI ist eine Beta und kann sich ändern.
+
+## Fehlersuche
+- **Kein Gerät gefunden:** In der SmartDevice-App prüfen, ob das Gerät online ist. Nur verbundene Geräte werden geliefert.
+- **API-Schlüssel abgelehnt:** Nach drei Ablehnungen in Folge stoppt das Plugin. Neuen Schlüssel erzeugen, eintragen und Homebridge neu starten.
+- **HTTP 429:** Zu viele Anfragen. Das Plugin wartet 5 Minuten. Andere Programme mit demselben Konto können beitragen; Abfrageintervall erhöhen.
+
+## Datenschutz
+Das Plugin verbindet sich nur mit `home-api.smartdevice.liebherr.com`. Der API-Schlüssel steht im Klartext in der `config.json`.
 
 ## Unterstützung
-Freiwillig: [PayPal](https://paypal.me/FrancescoFerme). Keine Verbindung zu Liebherr. Nutzung auf eigene Gefahr.
+Freiwillig: [PayPal](https://paypal.me/FrancescoFerme). Probleme: [GitHub-Issues](https://github.com/Fezzo78/homebridge-liebherr-smartdevice/issues)
+
+## Haftungsausschluss
+Keine Verbindung zu Liebherr. Liebherr und SmartDevice sind Marken ihrer Inhaber. Nutzung auf eigene Gefahr.

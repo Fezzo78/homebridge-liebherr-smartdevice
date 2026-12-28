@@ -2,24 +2,65 @@
 
 **English** | [Deutsch](README.de.md)
 
-Unofficial Homebridge plugin for Liebherr SmartDevice appliances, using the Liebherr SmartDevice HomeAPI (beta).
+Unofficial Homebridge plugin that brings Liebherr SmartDevice refrigerators, freezers and wine cabinets into Apple Home, using the Liebherr SmartDevice HomeAPI (beta, cloud).
 
 ## Requirements
-- An appliance connected to Wi-Fi in the Liebherr SmartDevice app
+- A Liebherr appliance set up in the SmartDevice app and connected to Wi-Fi
+- A HomeAPI key
 - Homebridge 1.8 or newer (including 2.x) and Node.js 22, 24 or 26
+- An internet connection
 
-## API key
-In the SmartDevice app open the settings, activate the HomeAPI (beta) and copy the key. It is shown only once.
+## Installation
+In the Homebridge UI open **Plugins**, search for `homebridge-liebherr-smartdevice` and click **Install**.
+
+## Getting the API key
+In the SmartDevice app open the settings and activate the HomeAPI (beta), then generate and copy the key. It is shown only once. Creating a new key invalidates the old one.
 
 ## Settings
-`{ "platform": "LiebherrSmartDevice", "apiKey": "...", "pollSeconds": 30, "language": "en" }`
+| Field | Key | Meaning |
+|---|---|---|
+| Name | `name` | Platform name (default: Liebherr) |
+| HomeAPI key | `apiKey` | Required |
+| Polling interval | `pollSeconds` | Seconds between updates, at least 30 (default) |
+| Language | `language` | `en` (default) or `de`: names and log messages |
 
-## In the Home app
-Depending on the appliance: temperature per zone (thermostat), SuperCool, SuperFrost, party and night mode, ice maker, MaxIce, door opener (switches), presentation light (light), HydroBreeze (fan). BioFreshPlus is not supported yet.
+Manual `config.json` entry:
 
-## Good to know
-- Values are polled, so changes can take 30 seconds or more to appear.
-- The API key is stored in plain text in `config.json`.
+```json
+{ "platform": "LiebherrSmartDevice", "apiKey": "YOUR-KEY", "pollSeconds": 30, "language": "en" }
+```
+
+## What you see in the Home app
+Each appliance is one accessory. Only the functions your appliance reports are created.
+
+| Function | Type in Home | Notes |
+|---|---|---|
+| Temperature per zone | Thermostat (cooling only) | Shows and sets the target temperature |
+| SuperCool, SuperFrost | Switch | |
+| Party mode, Night mode | Switch | |
+| Ice maker, MaxIce | Switch | MaxIce only if supported |
+| Open door | Switch | Appliances with automatic door opening |
+| Presentation light | Light | Brightness adjustable |
+| HydroBreeze | Fan | Off, low, medium, high |
+
+You can rename services in the Home app; names are kept after a restart. Changing the language later does not rename existing services.
+
+## Limitations
+- BioFreshPlus is not supported yet.
+- No door or temperature alarms.
+- Values are polled, so changes made elsewhere appear after a delay.
+- The HomeAPI is in beta and may change.
+
+## Troubleshooting
+- **No appliance found:** check in the SmartDevice app that the appliance is online. Only connected appliances are returned.
+- **API key rejected:** after three rejections in a row the plugin stops. Create a new key, enter it and restart Homebridge.
+- **HTTP 429:** too many requests. The plugin waits 5 minutes. Other tools using the same account can contribute; increase the polling interval.
+
+## Privacy
+The plugin only contacts `home-api.smartdevice.liebherr.com`. The API key is stored in plain text in `config.json`.
 
 ## Support
-Voluntary: [PayPal](https://paypal.me/FrancescoFerme). Not affiliated with Liebherr. Use at your own risk.
+Voluntary: [PayPal](https://paypal.me/FrancescoFerme). Problems: [GitHub issues](https://github.com/Fezzo78/homebridge-liebherr-smartdevice/issues)
+
+## Disclaimer
+Not affiliated with Liebherr. Liebherr and SmartDevice are trademarks of their owners. Use at your own risk.
