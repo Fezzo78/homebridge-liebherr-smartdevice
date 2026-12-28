@@ -1,0 +1,50 @@
+{
+  "pluginAlias": "LiebherrSmartDevice",
+  "pluginType": "platform",
+  "singular": true,
+  "schema": {
+    "type": "object",
+    "required": [
+      "apiKey"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Name",
+        "default": "Liebherr"
+      },
+      "apiKey": {
+        "type": "string",
+        "title": "HomeAPI key / API-Schlüssel",
+        "x-schema-form": {
+          "type": "password"
+        }
+      },
+      "pollSeconds": {
+        "type": "integer",
+        "title": "Polling interval (seconds) / Abfrageintervall (Sekunden)",
+        "default": 30,
+        "minimum": 30
+      },
+      "language": {
+        "type": "string",
+        "title": "Language / Sprache",
+        "default": "en",
+        "oneOf": [
+          {
+            "title": "English",
+            "enum": [
+              "en"
+            ]
+          },
+          {
+            "title": "Deutsch",
+            "enum": [
+              "de"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "homebridge-liebherr-smartdevice",
+  "version": "0.1.0",
+  "description": "Unofficial Homebridge plugin for Liebherr SmartDevice fridges, freezers and wine cabinets",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "Fezzo78",
+  "keywords": [
+    "homebridge-plugin",
+    "supports-hap",
+    "liebherr",
+    "smartdevice"
+  ],
+  "files": [
+    "index.js",
+    "cloud.js",
+    "config.schema.json",
+    "README.de.md"
+  ],
+  "engines": {
+    "node": "^22 || ^24 || ^26",
+    "homebridge": "^1.8.0 || ^2.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fezzo78/homebridge-liebherr-smartdevice.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Fezzo78/homebridge-liebherr-smartdevice/issues"
+  },
+  "homepage": "https://github.com/Fezzo78/homebridge-liebherr-smartdevice#readme",
+  "funding": {
+    "type": "paypal",
+    "url": "https://paypal.me/FrancescoFerme"
+  }
+}
