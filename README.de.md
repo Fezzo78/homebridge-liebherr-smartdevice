@@ -56,6 +56,8 @@ Dienste können in der Home-App umbenannt werden, die Namen bleiben nach einem N
 - **API-Schlüssel abgelehnt:** Nach drei Ablehnungen in Folge stoppt das Plugin. Neuen Schlüssel erzeugen, eintragen und Homebridge neu starten.
 - **HTTP 429:** Zu viele Anfragen. Das Plugin wartet 5 Minuten. Andere Programme mit demselben Konto können beitragen; Abfrageintervall erhöhen.
 
+Gibt es 10 Minuten keine neuen Werte (Gerät oder Cloud offline), zeigt die Home-App „Keine Antwort“.
+
 ## Datenschutz
 Das Plugin verbindet sich nur mit `home-api.smartdevice.liebherr.com`. Der API-Schlüssel steht im Klartext in der `config.json`.
 

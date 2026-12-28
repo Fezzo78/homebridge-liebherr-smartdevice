@@ -56,6 +56,8 @@ You can rename services in the Home app; names are kept after a restart. Changin
 - **API key rejected:** after three rejections in a row the plugin stops. Create a new key, enter it and restart Homebridge.
 - **HTTP 429:** too many requests. The plugin waits 5 minutes. Other tools using the same account can contribute; increase the polling interval.
 
+If there are no new values for 10 minutes (appliance or cloud offline), the Home app shows "No Response".
+
 ## Privacy
 The plugin only contacts `home-api.smartdevice.liebherr.com`. The API key is stored in plain text in `config.json`.
 

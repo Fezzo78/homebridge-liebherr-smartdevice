@@ -20,6 +20,8 @@ const TEXT = {
     presentationlight: 'Licht', hydrobreeze: 'HydroBreeze', top: 'oben', middle: 'mitte', bottom: 'unten',
   },
 };
+// Ohne neue Werte seit dieser Zeit zeigt Home „Keine Antwort“.
+const STALE_MS = 600000;
 const BREEZE = ['OFF', 'LOW', 'MEDIUM', 'HIGH'];
 
 const celsius = (v, unit) => (unit === '°F' ? Math.round(((v - 32) * 5) / 9 * 10) / 10 : v);
@@ -32,14 +34,22 @@ class Platform {
     this.api = api;
     this.cached = new Map();
     this.units = new Map();
+    this.seen = new Map();
     this.t = TEXT[this.config.language] || TEXT.en;
     if (!this.config.apiKey) {
       log.warn(this.t.missing);
       return;
     }
     this.cloud = new Cloud(String(this.config.apiKey).trim());
-    api.on('didFinishLaunching', () => this.run());
-    api.on('shutdown', () => clearTimeout(this.timer));
+    api.on('didFinishLaunching', () => {
+      this.started = Date.now();
+      this.watchdog = setInterval(() => this.checkStale(), 30000);
+      this.run();
+    });
+    api.on('shutdown', () => {
+      clearTimeout(this.timer);
+      clearInterval(this.watchdog);
+    });
   }
 
   configureAccessory(accessory) {
@@ -50,14 +60,12 @@ class Platform {
   async run() {
     let wait = 300;
     try {
-      // Die API liefert nur verbundene Geräte, deshalb regelmäßig neu lesen und nichts löschen.
-      if (!this.devices?.length || Date.now() - this.listed > 3600000) {
-        this.devices = await this.cloud.api('devices');
-        this.listed = Date.now();
-        if (!this.devices.length) this.log.warn(this.t.none);
-      }
+      // Die API liefert nur verbundene Geräte: jede Runde neu lesen, nichts löschen.
+      this.devices = await this.cloud.api('devices');
+      if (!this.devices.length && !this.warned) this.log.warn(this.t.none);
+      this.warned = !this.devices.length;
       for (const device of this.devices) await this.poll(device);
-      if (this.devices.length) wait = Math.max(Number(this.config.pollSeconds) || 30, 30, this.devices.length * 5);
+      if (this.devices.length) wait = Math.max(Number(this.config.pollSeconds) || 30, 30, (this.devices.length + 1) * 5);
     } catch (err) {
       if (err.fatal) {
         this.log.error(`${err.message}. ${this.t.fatal}`);
@@ -72,6 +80,8 @@ class Platform {
     try {
       const controls = await this.cloud.api(`devices/${device.deviceId}/controls`);
       const unit = this.units.get(device.deviceId) || this.setup(device);
+      this.revive(unit.acc);
+      this.seen.set(unit.acc.UUID, Date.now());
       for (const control of controls) {
         const key = `${control.name}-${control.zoneId ?? 0}`;
         if (!unit.items.has(key)) unit.items.set(key, this.add(unit, key, control, controls));
@@ -83,6 +93,34 @@ class Platform {
       // Zu viele Anfragen oder abgelehnter Schlüssel: ganze Runde abbrechen. Offline-Gerät: weiter.
       if (err.fatal || [401, 403, 429].includes(err.status)) throw err;
       this.log.warn(`${device.nickname || device.deviceId}: ${err.message}`);
+    }
+  }
+
+  // Veraltete Werte als „Keine Antwort“ melden, auch für Geräte, die seit dem Start fehlen.
+  checkStale() {
+    const { Characteristic: C, HapStatusError, HAPStatus } = this.api.hap;
+    const accessories = new Map(this.cached);
+    for (const { acc } of this.units.values()) accessories.set(acc.UUID, acc);
+    // Bei langem Abfrageintervall nicht zwischen zwei Abfragen auslösen
+    const limit = Math.max(STALE_MS, (Number(this.config.pollSeconds) || 30) * 3000);
+    for (const [uuid, acc] of accessories) {
+      if (Date.now() - (this.seen.get(uuid) || this.started) < limit) continue;
+      for (const service of acc.services) {
+        if (service.UUID === this.api.hap.Service.AccessoryInformation.UUID) continue;
+        for (const char of service.characteristics) {
+          if (char.UUID === C.Name.UUID || char.UUID === C.ConfiguredName.UUID) continue;
+          char.updateValue(new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+        }
+      }
+    }
+  }
+
+  // Nach einem Ausfall alle Fehlerzustände aufheben, die neuen Werte folgen direkt danach.
+  revive(acc) {
+    for (const service of acc.services) {
+      for (const char of service.characteristics) {
+        if (char.statusCode) char.updateValue(char.value);
+      }
     }
   }
 
