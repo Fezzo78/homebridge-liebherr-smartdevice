@@ -103,6 +103,7 @@ class Platform {
       }
       this.alarms(unit, controls);
       await this.updateMatterTemperatures(unit, controls);
+      await this.updateMatterControls(unit, controls);
     } catch (err) {
       // Zu viele Anfragen oder abgelehnter Schlüssel: ganze Runde abbrechen. Offline-Gerät: weiter.
       if (err.fatal || [401, 403, 429].includes(err.status)) throw err;
@@ -146,6 +147,113 @@ class Platform {
         await matter.updateAccessoryState(uuid, 'temperatureMeasurement', { measuredValue });
       } catch (err) {
         this.log.warn(`${displayName}: Matter update failed: ${err.message}`);
+      }
+    }
+  }
+
+  // Publish real appliance controls as native Matter endpoints where their semantics match.
+  async updateMatterControls(unit, controls) {
+    const matter = this.api.matter;
+    if (!matter) return;
+
+    const publish = async ({ id, name, deviceType, cluster, state, extraClusters = {}, handlers }) => {
+      const uuid = this.api.hap.uuid.generate(`liebherr-matter-control-${unit.id}-${id}`);
+      const cached = this.matterCached.get(uuid);
+      const accessory = {
+        UUID: uuid,
+        displayName: `${unit.name} ${name}`,
+        deviceType,
+        manufacturer: 'Liebherr',
+        model: unit.acc.getService(this.api.hap.Service.AccessoryInformation)
+          .getCharacteristic(this.api.hap.Characteristic.Model).value || 'SmartDevice',
+        serialNumber: `${unit.id}-${id}`,
+        context: cached?.context || { deviceId: unit.id, controlId: id },
+        clusters: { [cluster]: state, ...extraClusters },
+        handlers,
+      };
+      try {
+        if (!this.matterRegistered.has(uuid)) {
+          await matter.registerPlatformAccessories(PLUGIN, PLATFORM, [accessory]);
+          this.matterRegistered.add(uuid);
+        }
+        await matter.updateAccessoryState(uuid, cluster, state);
+        for (const [extraCluster, extraState] of Object.entries(extraClusters)) {
+          await matter.updateAccessoryState(uuid, extraCluster, extraState);
+        }
+      } catch (err) {
+        this.log.warn(`${accessory.displayName}: Matter update failed: ${err.message}`);
+      }
+    };
+
+    for (const control of controls) {
+      const zoneId = control.zoneId ?? 0;
+      const key = `${control.name}-${zoneId}`;
+      const item = {};
+      const send = (data) => this.send(unit, item, control, data);
+
+      if (control.type === 'HydroBreezeControl') {
+        const level = Math.max(0, BREEZE.indexOf(String(control.currentMode || 'OFF').toUpperCase()));
+        const fanTypes = matter.types?.FanControl;
+        const fanMode = fanTypes?.FanMode || { Off: 0, Low: 1, Medium: 2, High: 3 };
+        const sequence = fanTypes?.FanModeSequence?.OffLowMedHigh ?? 0;
+        const mode = [fanMode.Off, fanMode.Low, fanMode.Medium, fanMode.High][level];
+        const percent = [0, 33, 66, 100][level];
+        await publish({
+          id: `${key}-fan`,
+          name: this.t.hydrobreeze,
+          deviceType: matter.deviceTypes.Fan,
+          cluster: 'fanControl',
+          state: {
+            fanMode: mode,
+            fanModeSequence: sequence,
+            percentSetting: percent,
+            percentCurrent: percent,
+          },
+          handlers: {
+            fanControl: {
+              fanModeChange: async (args) => {
+                const selected = [fanMode.Off, fanMode.Low, fanMode.Medium, fanMode.High]
+                  .indexOf(args?.fanMode);
+                if (selected < 0) throw new matter.status.InvalidAction('Unsupported HydroBreeze mode');
+                return send({ hydroBreezeMode: BREEZE[selected] });
+              },
+              percentSettingChange: async (args) => {
+                const value = Number(args?.percentSetting) || 0;
+                const selected = value <= 0 ? 0 : value <= 33 ? 1 : value <= 66 ? 2 : 3;
+                return send({ hydroBreezeMode: BREEZE[selected] });
+              },
+            },
+          },
+        });
+      } else if (control.type === 'PresentationLightControl') {
+        const max = Number(control.max) > 0 ? Number(control.max) : 5;
+        const value = Math.max(0, Math.min(max, Number(control.value) || 0));
+        await publish({
+          id: `${key}-light`,
+          name: this.t.presentationlight,
+          deviceType: matter.deviceTypes.DimmableLight,
+          cluster: 'onOff',
+          state: { onOff: value > 0 },
+          extraClusters: {
+            levelControl: {
+              currentLevel: value > 0 ? Math.max(1, Math.min(254, Math.round(value / max * 254))) : 1,
+              minLevel: 1,
+              maxLevel: 254,
+            },
+          },
+          handlers: {
+            onOff: {
+              on: async () => (value > 0 ? undefined : send({ target: Math.max(1, Number(control.max) || 5) })),
+              off: async () => send({ target: 0 }),
+            },
+            levelControl: {
+              moveToLevel: async (args) => {
+                const level = Math.max(1, Math.min(254, Number(args?.level) || 1));
+                return send({ target: Math.ceil((level / 254) * (Number(control.max) || 5)) });
+              },
+            },
+          },
+        });
       }
     }
   }
