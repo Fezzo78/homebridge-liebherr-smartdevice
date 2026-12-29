@@ -1,5 +1,7 @@
 # homebridge-liebherr-smartdevice
 
+[![verified-by-homebridge](https://img.shields.io/badge/_-verified-blueviolet?color=%23491F59&style=flat&logoColor=%23FFFFFF&logo=homebridge)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
+
 [English](README.md) | **Deutsch**
 
 Inoffizielles Homebridge-Plugin, das Liebherr-SmartDevice-Kühlschränke, -Gefriergeräte und -Weinschränke in Apple Home einbindet, über die Liebherr SmartDevice HomeAPI (Beta, Cloud).
