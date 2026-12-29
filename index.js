@@ -189,54 +189,9 @@ class Platform {
       const zoneId = control.zoneId ?? 0;
       const key = `${control.name}-${zoneId}`;
       const item = {};
-      const label = this.t[control.name] || control.name;
       const send = (data) => this.send(unit, item, control, data);
 
-      if (control.type === 'ToggleControl') {
-        await publish({
-          id: `${key}-switch`,
-          name: label,
-          deviceType: matter.deviceTypes.OnOffSwitch,
-          cluster: 'onOff',
-          state: { onOff: !!control.value },
-          handlers: {
-            onOff: {
-              on: async () => send({ value: true }),
-              off: async () => send({ value: false }),
-            },
-          },
-        });
-      } else if (control.type === 'IceMakerControl') {
-        const mode = String(control.iceMakerMode || 'OFF').toUpperCase();
-        await publish({
-          id: `${key}-icemaker`,
-          name: this.t.icemaker,
-          deviceType: matter.deviceTypes.OnOffSwitch,
-          cluster: 'onOff',
-          state: { onOff: mode !== 'OFF' },
-          handlers: {
-            onOff: {
-              on: async () => send({ iceMakerMode: 'ON' }),
-              off: async () => send({ iceMakerMode: 'OFF' }),
-            },
-          },
-        });
-        if (control.hasMaxIce) {
-          await publish({
-            id: `${key}-maxice`,
-            name: this.t.maxice,
-            deviceType: matter.deviceTypes.OnOffSwitch,
-            cluster: 'onOff',
-            state: { onOff: mode === 'MAX_ICE' },
-            handlers: {
-              onOff: {
-                on: async () => send({ iceMakerMode: 'MAX_ICE' }),
-                off: async () => send({ iceMakerMode: 'ON' }),
-              },
-            },
-          });
-        }
-      } else if (control.type === 'HydroBreezeControl') {
+      if (control.type === 'HydroBreezeControl') {
         const level = Math.max(0, BREEZE.indexOf(String(control.currentMode || 'OFF').toUpperCase()));
         const fanTypes = matter.types?.FanControl;
         const fanMode = fanTypes?.FanMode || { Off: 0, Low: 1, Medium: 2, High: 3 };
