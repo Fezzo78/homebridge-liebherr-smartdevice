@@ -1,5 +1,7 @@
 # homebridge-liebherr-smartdevice
 
+[![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-liebherr-smartdevice.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/homebridge/wiki/Certified-Plugins)
+
 > Version 0.3.0: Adds optional native Matter temperature sensors per appliance zone when Matter is enabled on a Homebridge 2.x bridge. Existing HomeKit controls remain unchanged.
 
 
