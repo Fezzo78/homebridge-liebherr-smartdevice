@@ -47,6 +47,7 @@ Each appliance is one accessory. Only the functions your appliance reports are c
 | Open door | Switch | Appliances with automatic door opening |
 | Presentation light | Light | Brightness adjustable |
 | HydroBreeze | Fan | Off, low, medium, high |
+| BioFreshPlus | Mode switches | Only modes reported as supported by the appliance; the active mode is shown as on |
 
 You can rename services in the Home app; names are kept after a restart. Changing the language later does not rename existing services.
 
@@ -64,7 +65,7 @@ The temperature alarm is a leak sensor, because Apple allows critical alerts onl
 | `bottleTimerMinutes` | 30 | The switch starts the timer, 0 = off |
 
 ## Limitations
-- BioFreshPlus is not supported yet.
+- BioFreshPlus is exposed as selectable HomeKit mode switches when the API reports a BioFreshPlusControl and its supported modes. No generic Matter device is created for this function.
 - The API reports no alarms. The plugin calculates them, so they do not replace the warnings of the appliance and the SmartDevice app. The door alarm works with AutoDoor only.
 - The BottleTimer runs inside the plugin and is not synchronised with the appliance. Its remaining time and short completion notification are stored with the Homebridge accessory and restored after a Homebridge restart.
 - Values are polled, so changes made elsewhere appear after a delay.
