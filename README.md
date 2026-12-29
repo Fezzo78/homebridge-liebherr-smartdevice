@@ -66,7 +66,7 @@ The temperature alarm is a leak sensor, because Apple allows critical alerts onl
 ## Limitations
 - BioFreshPlus is not supported yet.
 - The API reports no alarms. The plugin calculates them, so they do not replace the warnings of the appliance and the SmartDevice app. The door alarm works with AutoDoor only.
-- The BottleTimer runs inside the plugin, is not synchronised with the appliance and is lost on a restart.
+- The BottleTimer runs inside the plugin and is not synchronised with the appliance. Its remaining time and short completion notification are stored with the Homebridge accessory and restored after a Homebridge restart.
 - Values are polled, so changes made elsewhere appear after a delay.
 - The HomeAPI is in beta and may change.
 
