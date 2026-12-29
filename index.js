@@ -103,6 +103,7 @@ class Platform {
       }
       this.alarms(unit, controls);
       await this.updateMatterTemperatures(unit, controls);
+      await this.updateMatterControls(unit, controls);
     } catch (err) {
       // Zu viele Anfragen oder abgelehnter Schlüssel: ganze Runde abbrechen. Offline-Gerät: weiter.
       if (err.fatal || [401, 403, 429].includes(err.status)) throw err;
@@ -146,6 +147,118 @@ class Platform {
         await matter.updateAccessoryState(uuid, 'temperatureMeasurement', { measuredValue });
       } catch (err) {
         this.log.warn(`${displayName}: Matter update failed: ${err.message}`);
+      }
+    }
+  }
+
+  // Publish real appliance controls as native Matter endpoints where their semantics match.
+  async updateMatterControls(unit, controls) {
+    const matter = this.api.matter;
+    if (!matter) return;
+
+    const publish = async ({ id, name, deviceType, cluster, state, handlers }) => {
+      const uuid = this.api.hap.uuid.generate(`liebherr-matter-control-${unit.id}-${id}`);
+      const cached = this.matterCached.get(uuid);
+      const accessory = {
+        UUID: uuid,
+        displayName: `${unit.name} ${name}`,
+        deviceType,
+        manufacturer: 'Liebherr',
+        model: unit.acc.getService(this.api.hap.Service.AccessoryInformation)
+          .getCharacteristic(this.api.hap.Characteristic.Model).value || 'SmartDevice',
+        serialNumber: `${unit.id}-${id}`,
+        context: cached?.context || { deviceId: unit.id, controlId: id },
+        clusters: { [cluster]: state },
+        handlers,
+      };
+      try {
+        if (!this.matterRegistered.has(uuid)) {
+          await matter.registerPlatformAccessories(PLUGIN, PLATFORM, [accessory]);
+          this.matterRegistered.add(uuid);
+        }
+        await matter.updateAccessoryState(uuid, cluster, state);
+      } catch (err) {
+        this.log.warn(`${accessory.displayName}: Matter update failed: ${err.message}`);
+      }
+    };
+
+    for (const control of controls) {
+      const zoneId = control.zoneId ?? 0;
+      const key = `${control.name}-${zoneId}`;
+      const item = {};
+      const label = this.t[control.name] || control.name;
+      const send = (data) => this.send(unit, item, control, data);
+
+      if (control.type === 'ToggleControl') {
+        await publish({
+          id: `${key}-switch`,
+          name: label,
+          deviceType: matter.deviceTypes.OnOffSwitch,
+          cluster: 'onOff',
+          state: { onOff: !!control.value },
+          handlers: {
+            onOff: {
+              on: async () => send({ value: true }),
+              off: async () => send({ value: false }),
+            },
+          },
+        });
+      } else if (control.type === 'IceMakerControl') {
+        const mode = String(control.iceMakerMode || 'OFF').toUpperCase();
+        await publish({
+          id: `${key}-icemaker`,
+          name: this.t.icemaker,
+          deviceType: matter.deviceTypes.OnOffSwitch,
+          cluster: 'onOff',
+          state: { onOff: mode !== 'OFF' },
+          handlers: {
+            onOff: {
+              on: async () => send({ iceMakerMode: 'ON' }),
+              off: async () => send({ iceMakerMode: 'OFF' }),
+            },
+          },
+        });
+        if (control.hasMaxIce) {
+          await publish({
+            id: `${key}-maxice`,
+            name: this.t.maxice,
+            deviceType: matter.deviceTypes.OnOffSwitch,
+            cluster: 'onOff',
+            state: { onOff: mode === 'MAX_ICE' },
+            handlers: {
+              onOff: {
+                on: async () => send({ iceMakerMode: 'MAX_ICE' }),
+                off: async () => send({ iceMakerMode: 'ON' }),
+              },
+            },
+          });
+        }
+      } else if (control.type === 'PresentationLightControl') {
+        const max = Number(control.max) > 0 ? Number(control.max) : 5;
+        const value = Math.max(0, Math.min(max, Number(control.value) || 0));
+        await publish({
+          id: `${key}-light`,
+          name: this.t.presentationlight,
+          deviceType: matter.deviceTypes.DimmableLight,
+          cluster: 'onOff',
+          state: { onOff: value > 0 },
+          handlers: {
+            onOff: {
+              on: async () => send({ target: Math.max(1, Number(control.max) || 5) }),
+              off: async () => send({ target: 0 }),
+            },
+          },
+        });
+        const uuid = this.api.hap.uuid.generate(`liebherr-matter-control-${unit.id}-${key}-light`);
+        try {
+          await matter.updateAccessoryState(uuid, 'levelControl', {
+            currentLevel: value > 0 ? Math.max(1, Math.min(254, Math.round(value / max * 254))) : 1,
+            minLevel: 1,
+            maxLevel: 254,
+          });
+        } catch (err) {
+          this.log.warn(`${unit.name} ${this.t.presentationlight}: Matter brightness update failed: ${err.message}`);
+        }
       }
     }
   }
