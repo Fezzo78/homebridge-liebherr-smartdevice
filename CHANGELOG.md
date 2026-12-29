@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Add HomeKit BioFreshPlus mode switches using only the modes reported as supported by the appliance
+- Keep BioFreshPlus out of Matter because no accurate device type represents its compartment temperature modes
+
+## Unreleased
 - Persist BottleTimer deadline and completion notification in the Homebridge accessory context and restore them after a restart
 
 ## 0.4.0
