@@ -156,7 +156,7 @@ class Platform {
     const matter = this.api.matter;
     if (!matter) return;
 
-    const publish = async ({ id, name, deviceType, cluster, state, handlers }) => {
+    const publish = async ({ id, name, deviceType, cluster, state, extraClusters = {}, handlers }) => {
       const uuid = this.api.hap.uuid.generate(`liebherr-matter-control-${unit.id}-${id}`);
       const cached = this.matterCached.get(uuid);
       const accessory = {
@@ -168,7 +168,7 @@ class Platform {
           .getCharacteristic(this.api.hap.Characteristic.Model).value || 'SmartDevice',
         serialNumber: `${unit.id}-${id}`,
         context: cached?.context || { deviceId: unit.id, controlId: id },
-        clusters: { [cluster]: state },
+        clusters: { [cluster]: state, ...extraClusters },
         handlers,
       };
       try {
@@ -177,6 +177,9 @@ class Platform {
           this.matterRegistered.add(uuid);
         }
         await matter.updateAccessoryState(uuid, cluster, state);
+        for (const [extraCluster, extraState] of Object.entries(extraClusters)) {
+          await matter.updateAccessoryState(uuid, extraCluster, extraState);
+        }
       } catch (err) {
         this.log.warn(`${accessory.displayName}: Matter update failed: ${err.message}`);
       }
@@ -242,13 +245,25 @@ class Platform {
           deviceType: matter.deviceTypes.DimmableLight,
           cluster: 'onOff',
           state: { onOff: value > 0 },
+          extraClusters: {
+            levelControl: {
+              currentLevel: value > 0 ? Math.max(1, Math.min(254, Math.round(value / max * 254))) : 1,
+              minLevel: 1,
+              maxLevel: 254,
+            },
+          },
           handlers: {
             onOff: {
               on: async () => send({ target: Math.max(1, Number(control.max) || 5) }),
               off: async () => send({ target: 0 }),
             },
+            levelControl: {
+              moveToLevel: async (args) => {
+                const level = Math.max(1, Math.min(254, Number(args?.level) || 1));
+                return send({ target: Math.ceil((level / 254) * (Number(control.max) || 5)) });
+              },
+            },
           },
-        });
         const uuid = this.api.hap.uuid.generate(`liebherr-matter-control-${unit.id}-${key}-light`);
         try {
           await matter.updateAccessoryState(uuid, 'levelControl', {
