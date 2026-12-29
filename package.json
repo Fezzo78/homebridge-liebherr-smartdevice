@@ -17,7 +17,8 @@
     "cloud.js",
     "config.schema.json",
     "README.de.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "README.md"
   ],
   "engines": {
     "node": "^22 || ^24 || ^26",
@@ -34,5 +35,10 @@
   "funding": {
     "type": "paypal",
     "url": "https://paypal.me/FrancescoFerme"
+  },
+  "scripts": {
+    "test": "node --test",
+    "verify": "node --check index.js && node --check cloud.js && node -e \"JSON.parse(require('fs').readFileSync('config.schema.json'))\" && npm test",
+    "prepublishOnly": "npm run verify"
   }
 }
