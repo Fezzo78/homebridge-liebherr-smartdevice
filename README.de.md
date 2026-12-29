@@ -66,7 +66,7 @@ Der Temperaturalarm ist ein Wassersensor, weil Apple kritische Meldungen nur fü
 ## Einschränkungen
 - BioFreshPlus wird noch nicht unterstützt.
 - Die API meldet keine Alarme. Das Plugin berechnet sie selbst, sie ersetzen nicht die Warnungen am Gerät und in der SmartDevice-App. Der Türalarm geht nur mit AutoDoor.
-- Der BottleTimer läuft im Plugin, ist nicht mit dem Gerät abgeglichen und geht bei einem Neustart verloren.
+- Der BottleTimer läuft im Plugin und ist nicht mit dem Gerät abgeglichen. Restlaufzeit und kurze Fertigmeldung werden beim Homebridge-Zubehör gespeichert und nach einem Neustart wiederhergestellt.
 - Die Werte werden abgefragt, Änderungen von außen erscheinen verzögert.
 - Die HomeAPI ist eine Beta und kann sich ändern.
 
