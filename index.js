@@ -10,7 +10,7 @@ const TEXT = {
     fatal: 'No further requests. Create a new API key and restart Homebridge.', retry: 'retrying in 5 minutes',
     appliance: 'Appliance', temperature: 'Temperature', superfrost: 'SuperFrost', supercool: 'SuperCool',
     partymode: 'Party mode', nightmode: 'Night mode', icemaker: 'Ice maker', maxice: 'Max ice', autodoor: 'Open door',
-    presentationlight: 'Light', hydrobreeze: 'HydroBreeze', top: 'top', middle: 'middle', bottom: 'bottom',
+    presentationlight: 'Light', hydrobreeze: 'HydroBreeze', biofreshplus: 'BioFreshPlus', bio00: '0 °C / 0 °C', bio0m2: '0 °C / −2 °C', biom2m2: '−2 °C / −2 °C', biom20: '−2 °C / 0 °C', top: 'top', middle: 'middle', bottom: 'bottom',
     tempalarm: 'Temperature alarm', dooralarm: 'Door alarm', bottletimer: 'BottleTimer', bottledone: 'Bottle ready',
   },
   de: {
@@ -18,7 +18,7 @@ const TEXT = {
     fatal: 'Keine weiteren Anfragen, bitte neuen API-Schlüssel erzeugen und Homebridge neu starten.', retry: 'neuer Versuch in 5 Minuten',
     appliance: 'Kühlgerät', temperature: 'Temperatur', superfrost: 'SuperFrost', supercool: 'SuperCool',
     partymode: 'Partymodus', nightmode: 'Nachtmodus', icemaker: 'Eiswürfelbereiter', maxice: 'MaxIce', autodoor: 'Tür öffnen',
-    presentationlight: 'Licht', hydrobreeze: 'HydroBreeze', top: 'oben', middle: 'mitte', bottom: 'unten',
+    presentationlight: 'Licht', hydrobreeze: 'HydroBreeze', biofreshplus: 'BioFreshPlus', bio00: '0 °C / 0 °C', bio0m2: '0 °C / −2 °C', biom2m2: '−2 °C / −2 °C', biom20: '−2 °C / 0 °C', top: 'oben', middle: 'mitte', bottom: 'unten',
     tempalarm: 'Temperaturalarm', dooralarm: 'Türalarm', bottletimer: 'BottleTimer', bottledone: 'Flasche fertig',
   },
 };
@@ -540,6 +540,51 @@ class Platform {
           max.updateValue(mode(c) === 'MAX_ICE');
         };
         return ice;
+      }
+      case 'BioFreshPlusControl': {
+        const modes = {
+          ZERO_ZERO: 'bio00',
+          ZERO_MINUS_TWO: 'bio0m2',
+          MINUS_TWO_MINUS_TWO: 'biom2m2',
+          MINUS_TWO_ZERO: 'biom20',
+        };
+        const supported = [...new Set((control.supportedModes || [])
+          .map((mode) => String(mode).toUpperCase())
+          .filter((mode) => Object.hasOwn(modes, mode)))];
+        const currentMode = String(control.currentMode || '').toUpperCase();
+        if (currentMode && Object.hasOwn(modes, currentMode) && !supported.includes(currentMode)) {
+          supported.push(currentMode);
+        }
+        const multipleZones = all.filter((c) => c.type === 'BioFreshPlusControl').length > 1;
+        const zoneSuffix = multipleZones
+          ? ` ${this.t[String(control.zonePosition).toLowerCase()] || Number(control.zoneId) + 1}`
+          : '';
+        const modeServices = new Map();
+        for (const mode of supported) {
+          const modeName = this.t[modes[mode]];
+          const service = this.service(
+            unit,
+            Service.Switch,
+            `${key}-mode-${mode.toLowerCase()}`,
+            `${this.t.biofreshplus}${zoneSuffix}: ${modeName}`,
+          );
+          const characteristic = service.getCharacteristic(C.On);
+          set(characteristic, async (value) => {
+            if (value) {
+              await this.send(unit, item, latest, { bioFreshPlusMode: mode });
+            } else {
+              characteristic.updateValue(String(latest.currentMode || '').toUpperCase() === mode);
+            }
+          });
+          modeServices.set(mode, characteristic);
+        }
+        return follow((c) => {
+          latest = c;
+          const selected = String(c.currentMode || '').toUpperCase();
+          for (const [mode, characteristic] of modeServices) {
+            characteristic.updateValue(selected === mode);
+          }
+        });
       }
       case 'HydroBreezeControl': {
         const service = this.service(unit, Service.Fanv2, key, label('hydrobreeze'));
