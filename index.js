@@ -236,6 +236,40 @@ class Platform {
             },
           });
         }
+      } else if (control.type === 'HydroBreezeControl') {
+        const level = Math.max(0, BREEZE.indexOf(String(control.currentMode || 'OFF').toUpperCase()));
+        const fanTypes = matter.types?.FanControl;
+        const fanMode = fanTypes?.FanMode || { Off: 0, Low: 1, Medium: 2, High: 3 };
+        const sequence = fanTypes?.FanModeSequence?.OffLowMedHigh ?? 0;
+        const mode = [fanMode.Off, fanMode.Low, fanMode.Medium, fanMode.High][level];
+        const percent = level * 33;
+        await publish({
+          id: `${key}-fan`,
+          name: this.t.hydrobreeze,
+          deviceType: matter.deviceTypes.Fan,
+          cluster: 'fanControl',
+          state: {
+            fanMode: mode,
+            fanModeSequence: sequence,
+            percentSetting: percent,
+            percentCurrent: percent,
+          },
+          handlers: {
+            fanControl: {
+              fanModeChange: async (args) => {
+                const selected = [fanMode.Off, fanMode.Low, fanMode.Medium, fanMode.High]
+                  .indexOf(args?.fanMode);
+                if (selected < 0) throw new matter.status.InvalidAction('Unsupported HydroBreeze mode');
+                return send({ hydroBreezeMode: BREEZE[selected] });
+              },
+              percentSettingChange: async (args) => {
+                const value = Number(args?.percentSetting) || 0;
+                const selected = value <= 0 ? 0 : value <= 33 ? 1 : value <= 66 ? 2 : 3;
+                return send({ hydroBreezeMode: BREEZE[selected] });
+              },
+            },
+          },
+        });
       } else if (control.type === 'PresentationLightControl') {
         const max = Number(control.max) > 0 ? Number(control.max) : 5;
         const value = Math.max(0, Math.min(max, Number(control.value) || 0));
