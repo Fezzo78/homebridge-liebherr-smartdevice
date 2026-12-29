@@ -357,36 +357,100 @@ class Platform {
     }
   }
 
-  // Eigener Timer im Plugin: die API bietet den BottleTimer des Geräts nicht an.
+  // Eigener Timer im Plugin: Deadline und Abschlusszustand werden im Accessory-Kontext gespeichert.
   bottleTimer(unit) {
     const { Service, Characteristic: C } = this.api.hap;
     const minutes = this.option('bottleTimerMinutes', 30);
     if (!minutes) return;
+
     const timer = this.service(unit, Service.Switch, 'bottletimer', this.t.bottletimer);
     const done = this.service(unit, Service.MotionSensor, 'bottledone', this.t.bottledone);
     const on = timer.getCharacteristic(C.On);
-    on.updateValue(false);
-    done.updateCharacteristic(C.MotionDetected, false);
+    const context = unit.acc.context || (unit.acc.context = {});
+    const state = context.bottleTimer || {};
     let pending;
     let reset;
-    on.onSet((value) => {
+
+    const persist = () => {
+      // Homebridge serializes accessory context when platform accessories are updated.
+      if (typeof this.api.updatePlatformAccessories === 'function') {
+        this.api.updatePlatformAccessories([unit.acc]);
+      }
+    };
+    const clear = () => {
       clearTimeout(pending);
       clearTimeout(reset);
       this.pendingTimers.delete(pending);
       this.pendingTimers.delete(reset);
-      done.updateCharacteristic(C.MotionDetected, false);
-      if (!value) return;
-      pending = setTimeout(() => {
-        this.pendingTimers.delete(pending);
+      pending = undefined;
+      reset = undefined;
+    };
+    const scheduleReset = (until) => {
+      const remaining = until - Date.now();
+      if (remaining <= 0) {
+        done.updateCharacteristic(C.MotionDetected, false);
+        delete context.bottleTimer;
+        persist();
+        return;
+      }
+      done.updateCharacteristic(C.MotionDetected, true);
+      reset = setTimeout(() => {
+        this.pendingTimers.delete(reset);
+        reset = undefined;
+        done.updateCharacteristic(C.MotionDetected, false);
+        delete context.bottleTimer;
+        persist();
+      }, remaining);
+      this.pendingTimers.add(reset);
+    };
+    const scheduleFinish = (deadline) => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
         on.updateValue(false);
         done.updateCharacteristic(C.MotionDetected, true);
-        reset = setTimeout(() => {
-          this.pendingTimers.delete(reset);
-          done.updateCharacteristic(C.MotionDetected, false);
-        }, 60000);
-        this.pendingTimers.add(reset);
-      }, Math.min(minutes, 1440) * 60000);
+        context.bottleTimer = { doneUntil: Date.now() + 60000 };
+        persist();
+        scheduleReset(context.bottleTimer.doneUntil);
+        return;
+      }
+      on.updateValue(true);
+      pending = setTimeout(() => {
+        this.pendingTimers.delete(pending);
+        pending = undefined;
+        on.updateValue(false);
+        done.updateCharacteristic(C.MotionDetected, true);
+        context.bottleTimer = { doneUntil: Date.now() + 60000 };
+        persist();
+        scheduleReset(context.bottleTimer.doneUntil);
+      }, remaining);
       this.pendingTimers.add(pending);
+    };
+
+    clear();
+    if (Number.isFinite(state.deadline) && state.deadline > Date.now()) {
+      scheduleFinish(state.deadline);
+    } else if (Number.isFinite(state.doneUntil) && state.doneUntil > Date.now()) {
+      on.updateValue(false);
+      scheduleReset(state.doneUntil);
+    } else {
+      delete context.bottleTimer;
+      on.updateValue(false);
+      done.updateCharacteristic(C.MotionDetected, false);
+    }
+
+    on.onSet((value) => {
+      clear();
+      done.updateCharacteristic(C.MotionDetected, false);
+      if (!value) {
+        delete context.bottleTimer;
+        on.updateValue(false);
+        persist();
+        return;
+      }
+      const deadline = Date.now() + Math.min(minutes, 1440) * 60000;
+      context.bottleTimer = { deadline };
+      persist();
+      scheduleFinish(deadline);
     });
   }
 
