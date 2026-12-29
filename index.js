@@ -107,9 +107,8 @@ class Platform {
     const hidden = /token|key|auth|secret|password|serial|device.?id/i;
     const fields = Object.keys(control).filter((key) => !hidden.test(key)).sort();
     const safeFields = {};
-    for (const key of ['value', 'state', 'status', 'active', 'enabled', 'alarm', 'doorState',
-      'doorStatus', 'isOpen', 'open', 'delay', 'zoneId', 'zonePosition', 'currentMode',
-      'iceMakerMode', 'unit', 'target']) {
+    for (const key of Object.keys(control)) {
+      if (!/(door|alarm|open|state|status|delay|active|enabled|value|zone|mode|target|unit)/i.test(key) || hidden.test(key)) continue;
       const value = control[key];
       if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
         if (value !== undefined) safeFields[key] = value;
