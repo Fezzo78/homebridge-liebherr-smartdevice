@@ -1,6 +1,6 @@
 # homebridge-liebherr-smartdevice
 
-> Version 0.3.0: Ergänzt optionale native Matter-Temperatursensoren je gemeldeter Gerä­tezone, sofern Matter auf einer Homebridge-2.x-Bridge aktiviert ist. Die vorhandene HomeKit-Steuerung bleibt unverändert.
+> Version 0.3.0: Ergänzt optionale native Matter-Temperatursensoren je gemeldeter Gerätezone, sofern Matter auf einer Homebridge-2.x-Bridge aktiviert ist. Die vorhandene HomeKit-Steuerung bleibt unverändert.
 
 
 [English](README.md) | **Deutsch**
