@@ -11,6 +11,7 @@ const TEXT = {
     appliance: 'Appliance', temperature: 'Temperature', superfrost: 'SuperFrost', supercool: 'SuperCool',
     partymode: 'Party mode', nightmode: 'Night mode', icemaker: 'Ice maker', maxice: 'Max ice', autodoor: 'Open door',
     presentationlight: 'Light', hydrobreeze: 'HydroBreeze', top: 'top', middle: 'middle', bottom: 'bottom',
+    tempalarm: 'Temperature alarm', dooralarm: 'Door alarm', bottletimer: 'BottleTimer', bottledone: 'Bottle ready',
   },
   de: {
     missing: 'API-Schlüssel fehlt, Plugin ist inaktiv.', found: 'Gefunden', none: 'Kein verbundenes Gerät gefunden',
@@ -18,6 +19,7 @@ const TEXT = {
     appliance: 'Kühlgerät', temperature: 'Temperatur', superfrost: 'SuperFrost', supercool: 'SuperCool',
     partymode: 'Partymodus', nightmode: 'Nachtmodus', icemaker: 'Eiswürfelbereiter', maxice: 'MaxIce', autodoor: 'Tür öffnen',
     presentationlight: 'Licht', hydrobreeze: 'HydroBreeze', top: 'oben', middle: 'mitte', bottom: 'unten',
+    tempalarm: 'Temperaturalarm', dooralarm: 'Türalarm', bottletimer: 'BottleTimer', bottledone: 'Flasche fertig',
   },
 };
 // Ohne neue Werte seit dieser Zeit zeigt Home „Keine Antwort“.
@@ -35,6 +37,7 @@ class Platform {
     this.cached = new Map();
     this.units = new Map();
     this.seen = new Map();
+    this.pendingTimers = new Set();
     this.t = TEXT[this.config.language] || TEXT.en;
     if (!this.config.apiKey) {
       log.warn(this.t.missing);
@@ -49,6 +52,8 @@ class Platform {
     api.on('shutdown', () => {
       clearTimeout(this.timer);
       clearInterval(this.watchdog);
+      for (const timer of this.pendingTimers) clearTimeout(timer);
+      this.pendingTimers.clear();
     });
   }
 
@@ -89,6 +94,7 @@ class Platform {
         // Kurz nach dem Schalten meldet die Cloud oft noch den alten Wert.
         if (item && Date.now() > (item.hold || 0)) item.update(control);
       }
+      this.alarms(unit, controls);
     } catch (err) {
       // Zu viele Anfragen oder abgelehnter Schlüssel: ganze Runde abbrechen. Offline-Gerät: weiter.
       if (err.fatal || [401, 403, 429].includes(err.status)) throw err;
@@ -138,9 +144,94 @@ class Platform {
       .setCharacteristic(Characteristic.Model, device.deviceName || device.deviceType || 'SmartDevice')
       .setCharacteristic(Characteristic.SerialNumber, device.deviceId);
     this.log.info(`${this.t.found}: ${name} (${device.deviceId})`);
-    const unit = { id: device.deviceId, name, acc, items: new Map() };
+    const unit = { id: device.deviceId, name, acc, items: new Map(), alarms: new Map() };
     this.units.set(device.deviceId, unit);
+    this.bottleTimer(unit);
     return unit;
+  }
+
+  // 0 schaltet die jeweilige Funktion ab.
+  option(key, fallback) {
+    const value = Number(this.config[key] ?? fallback);
+    return Number.isFinite(value) && value >= 0 ? value : fallback;
+  }
+
+  // Die API meldet keine Alarme, sie werden aus den Messwerten berechnet.
+  // Fehlende oder nicht mehr gelieferte Werte setzen den Alarm sicher zurück.
+  alarms(unit, controls) {
+    const { Service, Characteristic: C } = this.api.hap;
+    const margin = this.option('temperatureAlarmMargin', 3);
+    const doorDelay = this.option('doorAlarmMinutes', 5);
+    const current = new Set();
+    for (const c of controls) {
+      let key, active, delay, type, reference;
+      if (c.type === 'TemperatureControl' && margin > 0) {
+        key = `tempalarm-${c.zoneId ?? 0}`; current.add(key);
+        if (c.value == null || c.target == null) {
+          const state = unit.alarms.get(key) || {}; state.since = null; state.seen = Date.now(); unit.alarms.set(key, state);
+          const sensor = unit.acc.getServiceById(Service.LeakSensor, key);
+          if (sensor) sensor.updateCharacteristic(C.LeakDetected, 0);
+          continue;
+        }
+        const boost = controls.some((o) => ['supercool', 'superfrost'].includes(o.name) && o.zoneId === c.zoneId && o.value);
+        active = !boost && celsius(c.value, c.unit) - celsius(c.target, c.unit) > margin;
+        [delay, type, reference] = [this.option('temperatureAlarmMinutes', 30), 'tempalarm', c.target];
+      } else if (c.type === 'AutoDoorControl' && doorDelay > 0) {
+        key = `dooralarm-${c.zoneId ?? 0}`; current.add(key);
+        active = String(c.value).toLowerCase() === 'open'; [delay, type] = [doorDelay, 'dooralarm'];
+      } else continue;
+      const zone = c.zoneId != null && controls.filter((o) => o.type === c.type).length > 1
+        ? ` ${this.t[String(c.zonePosition).toLowerCase()] || c.zoneId + 1}` : '';
+      const critical = type === 'tempalarm';
+      const old = critical && unit.acc.getServiceById(Service.MotionSensor, key);
+      if (old) unit.acc.removeService(old);
+      const sensor = this.service(unit, critical ? Service.LeakSensor : Service.MotionSensor, key, this.t[type] + zone);
+      const now = Date.now(); const state = unit.alarms.get(key) || {};
+      if (!active || state.reference !== reference || now - state.seen > 600000) state.since = active ? now : null;
+      else state.since = state.since || now;
+      Object.assign(state, { seen: now, reference }); unit.alarms.set(key, state);
+      const alarm = !!state.since && now - state.since >= delay * 60000;
+      sensor.updateCharacteristic(critical ? C.LeakDetected : C.MotionDetected, critical ? Number(alarm) : alarm);
+    }
+    for (const [key, state] of unit.alarms) {
+      if (current.has(key)) continue;
+      state.since = null; state.seen = Date.now();
+      const temp = unit.acc.getServiceById(Service.LeakSensor, key); if (temp) temp.updateCharacteristic(C.LeakDetected, 0);
+      const door = unit.acc.getServiceById(Service.MotionSensor, key); if (door) door.updateCharacteristic(C.MotionDetected, false);
+    }
+  }
+
+  // Eigener Timer im Plugin: die API bietet den BottleTimer des Geräts nicht an.
+  bottleTimer(unit) {
+    const { Service, Characteristic: C } = this.api.hap;
+    const minutes = this.option('bottleTimerMinutes', 30);
+    if (!minutes) return;
+    const timer = this.service(unit, Service.Switch, 'bottletimer', this.t.bottletimer);
+    const done = this.service(unit, Service.MotionSensor, 'bottledone', this.t.bottledone);
+    const on = timer.getCharacteristic(C.On);
+    on.updateValue(false);
+    done.updateCharacteristic(C.MotionDetected, false);
+    let pending;
+    let reset;
+    on.onSet((value) => {
+      clearTimeout(pending);
+      clearTimeout(reset);
+      this.pendingTimers.delete(pending);
+      this.pendingTimers.delete(reset);
+      done.updateCharacteristic(C.MotionDetected, false);
+      if (!value) return;
+      pending = setTimeout(() => {
+        this.pendingTimers.delete(pending);
+        on.updateValue(false);
+        done.updateCharacteristic(C.MotionDetected, true);
+        reset = setTimeout(() => {
+          this.pendingTimers.delete(reset);
+          done.updateCharacteristic(C.MotionDetected, false);
+        }, 60000);
+        this.pendingTimers.add(reset);
+      }, Math.min(minutes, 1440) * 60000);
+      this.pendingTimers.add(pending);
+    });
   }
 
   service(unit, type, key, name) {

@@ -26,6 +26,30 @@
         "default": 30,
         "minimum": 30
       },
+      "temperatureAlarmMargin": {
+        "type": "integer",
+        "title": "Temperature alarm: degrees above target, 0 = off / Temperaturalarm: Grad über Soll, 0 = aus",
+        "default": 3,
+        "minimum": 0
+      },
+      "temperatureAlarmMinutes": {
+        "type": "integer",
+        "title": "Temperature alarm after minutes / Temperaturalarm nach Minuten",
+        "default": 30,
+        "minimum": 0
+      },
+      "doorAlarmMinutes": {
+        "type": "integer",
+        "title": "Door alarm after minutes (AutoDoor only), 0 = off / Türalarm nach Minuten (nur AutoDoor), 0 = aus",
+        "default": 5,
+        "minimum": 0
+      },
+      "bottleTimerMinutes": {
+        "type": "integer",
+        "title": "BottleTimer minutes, 0 = off / BottleTimer in Minuten, 0 = aus",
+        "default": 30,
+        "minimum": 0
+      },
       "language": {
         "type": "string",
         "title": "Language / Sprache",

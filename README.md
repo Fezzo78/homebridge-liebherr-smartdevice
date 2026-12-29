@@ -1,6 +1,7 @@
 # homebridge-liebherr-smartdevice
 
-[![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-liebherr-smartdevice.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/plugins/wiki/Certified-by-Homebridge)
+> Version 0.2.3: Alarm states reset when API values are missing; BottleTimer timeouts are cleaned up on shutdown and cancellation. Alarms are calculated by this plugin and are not native Liebherr cloud alarms.
+
 
 **English** | [Deutsch](README.de.md)
 
@@ -47,9 +48,20 @@ Each appliance is one accessory. Only the functions your appliance reports are c
 
 You can rename services in the Home app; names are kept after a restart. Changing the language later does not rename existing services.
 
+## Alarms and BottleTimer
+The temperature alarm is a leak sensor, because Apple allows critical alerts only for safety sensors; the message therefore mentions a leak. Door alarm and BottleTimer are motion sensors. Enable notifications (and critical alerts) in the Home app.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `temperatureAlarmMargin` | 3 | Degrees Celsius above target, 0 = off |
+| `temperatureAlarmMinutes` | 30 | Delay |
+| `doorAlarmMinutes` | 5 | AutoDoor only, 0 = off |
+| `bottleTimerMinutes` | 30 | The switch starts the timer, 0 = off |
+
 ## Limitations
 - BioFreshPlus is not supported yet.
-- No door or temperature alarms.
+- The API reports no alarms. The plugin calculates them, so they do not replace the warnings of the appliance and the SmartDevice app. The door alarm works with AutoDoor only.
+- The BottleTimer runs inside the plugin, is not synchronised with the appliance and is lost on a restart.
 - Values are polled, so changes made elsewhere appear after a delay.
 - The HomeAPI is in beta and may change.
 
