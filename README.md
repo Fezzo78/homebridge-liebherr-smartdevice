@@ -1,6 +1,6 @@
 # homebridge-liebherr-smartdevice
 
-> Version 0.2.3: Alarm states reset when API values are missing; BottleTimer timeouts are cleaned up on shutdown and cancellation. Alarms are calculated by this plugin and are not native Liebherr cloud alarms.
+> Version 0.3.0: Adds optional native Matter temperature sensors per appliance zone when Matter is enabled on a Homebridge 2.x bridge. Existing HomeKit controls remain unchanged.
 
 
 **English** | [Deutsch](README.de.md)
@@ -47,6 +47,9 @@ Each appliance is one accessory. Only the functions your appliance reports are c
 | HydroBreeze | Fan | Off, low, medium, high |
 
 You can rename services in the Home app; names are kept after a restart. Changing the language later does not rename existing services.
+
+## Matter (Homebridge 2.x)
+When Matter is enabled for the bridge hosting this platform, each reported appliance temperature zone is also published as a read-only Matter Temperature Sensor. Temperatures are reported in degrees Celsius. The refrigerator target temperature and appliance controls remain available through the existing HomeKit services; they are not exposed as a Matter room thermostat. Matter is optional and does not affect Homebridge 1.8 installations or bridges without Matter enabled.
 
 ## Alarms and BottleTimer
 The temperature alarm is a leak sensor, because Apple allows critical alerts only for safety sensors; the message therefore mentions a leak. Door alarm and BottleTimer are motion sensors. Enable notifications (and critical alerts) in the Home app.

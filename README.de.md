@@ -1,6 +1,6 @@
 # homebridge-liebherr-smartdevice
 
-> Version 0.2.3: Alarmzustände werden bei fehlenden API-Werten zurückgesetzt; BottleTimer-Zeitgeber werden beim Beenden und Abbrechen bereinigt. Alarme werden vom Plugin berechnet und sind keine nativen Liebherr-Cloud-Alarme.
+> Version 0.3.0: Ergänzt optionale native Matter-Temperatursensoren je gemeldeter Gerätezone, sofern Matter auf einer Homebridge-2.x-Bridge aktiviert ist. Die vorhandene HomeKit-Steuerung bleibt unverändert.
 
 
 [English](README.md) | **Deutsch**
@@ -47,6 +47,9 @@ Jedes Gerät ist ein Zubehör. Angelegt werden nur die Funktionen, die dein Ger�
 | HydroBreeze | Ventilator | Aus, niedrig, mittel, hoch |
 
 Dienste können in der Home-App umbenannt werden, die Namen bleiben nach einem Neustart erhalten. Ein späterer Sprachwechsel benennt vorhandene Dienste nicht um.
+
+## Matter (Homebridge 2.x)
+Wenn Matter für die Bridge aktiviert ist, auf der diese Plattform läuft, wird jede vom Gerät gemeldete Temperaturzone zusätzlich als schreibgeschützter Matter-Temperatursensor bereitgestellt. Die Temperaturen werden in Grad Celsius übertragen. Solltemperatur und Gerätesteuerungen bleiben in den vorhandenen HomeKit-Diensten; sie werden nicht fälschlich als Raumthermostat in Matter dargestellt. Matter ist optional und hat keinen Einfluss auf Homebridge 1.8 oder Bridges ohne aktiviertes Matter.
 
 ## Alarme und BottleTimer
 Der Temperaturalarm ist ein Wassersensor, weil Apple kritische Meldungen nur für Sicherheitssensoren erlaubt; die Meldung spricht deshalb von einem Leck. Türalarm und BottleTimer sind Bewegungssensoren. Aktiviere in der Home-App die Mitteilungen (und kritischen Hinweise).
