@@ -2,7 +2,7 @@
 
 [![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-liebherr-smartdevice.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/homebridge/wiki/Certified-Plugins)
 
-> Version 0.4.0: Ergänzt native Matter-Steuerungen für gemeldete Schalter, Eiswürfelbereiter, Präsentationslicht und HydroBreeze. Die vorhandenen HomeKit-Dienste bleiben unverändert.
+> Version 0.4.0: Ergänzt native Matter-Unterstützung für gemeldete Gerätetemperaturen, das dimmbare Präsentationslicht und den HydroBreeze-Ventilator. Die vorhandenen HomeKit-Dienste bleiben unverändert.
 
 
 [English](README.md) | **Deutsch**
@@ -51,7 +51,7 @@ Jedes Gerät ist ein Zubehör. Angelegt werden nur die Funktionen, die dein Ger�
 Dienste können in der Home-App umbenannt werden, die Namen bleiben nach einem Neustart erhalten. Ein späterer Sprachwechsel benennt vorhandene Dienste nicht um.
 
 ## Matter (Homebridge 2.x)
-Wenn Matter für die Bridge aktiviert ist, auf der diese Plattform läuft, wird jede gemeldete Temperaturzone als schreibgeschützter Matter-Temperatursensor bereitgestellt. Zusätzlich veröffentlicht das Plugin gemeldete ToggleControl-Funktionen (z. B. SuperCool, SuperFrost, Partymodus und Nachtmodus) sowie den Eiswürfelbereiter als Matter-Schalter. MaxIce erscheint bei unterstützten Geräten als eigener Schalter. PresentationLightControl wird als dimmbares Matter-Licht und HydroBreezeControl als Matter-Ventilator mit Aus, niedrig, mittel und hoch bereitgestellt. Es werden nur Funktionen angelegt, die das Gerät tatsächlich meldet. Die Solltemperatur wird nicht als Raumthermostat ausgegeben; AutoDoor wird nicht fälschlich als Türkontakt dargestellt. Matter ist optional und hat keinen Einfluss auf Homebridge 1.8 oder Bridges ohne aktiviertes Matter.
+Wenn Matter für die Bridge aktiviert ist, auf der diese Plattform läuft, wird jede gemeldete Temperaturzone als schreibgeschützter Matter-Temperatursensor bereitgestellt. PresentationLightControl wird als dimmbares Matter-Licht und HydroBreezeControl als Matter-Ventilator mit Aus, niedrig, mittel und hoch bereitgestellt. Es werden nur Funktionen angelegt, die das Gerät tatsächlich meldet. Die Solltemperatur wird nicht als Raumthermostat ausgegeben. Ein/Aus-Gerätemodi wie SuperCool und SuperFrost bleiben in HomeKit, da Matter keinen passenden zustandsbehafteten generischen Ein/Aus-Gerätetyp für solche Funktionen bietet. Das Plugin vermeidet bewusst, sie fälschlich als Lichtschalter oder Steckdose darzustellen. Matter ist optional und hat keinen Einfluss auf Homebridge 1.8 oder Bridges ohne aktiviertes Matter.
 
 ## Alarme und BottleTimer
 Der Temperaturalarm ist ein Wassersensor, weil Apple kritische Meldungen nur für Sicherheitssensoren erlaubt; die Meldung spricht deshalb von einem Leck. Türalarm und BottleTimer sind Bewegungssensoren. Aktiviere in der Home-App die Mitteilungen (und kritischen Hinweise).
