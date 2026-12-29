@@ -47,6 +47,7 @@ Jedes Gerät ist ein Zubehör. Angelegt werden nur die Funktionen, die dein Ger�
 | Tür öffnen | Schalter | Geräte mit automatischer Türöffnung |
 | Präsentationslicht | Lampe | Helligkeit einstellbar |
 | HydroBreeze | Ventilator | Aus, niedrig, mittel, hoch |
+| BioFreshPlus | Modusschalter | Nur vom Gerät gemeldete Modi; der aktive Modus wird als eingeschaltet angezeigt |
 
 Dienste können in der Home-App umbenannt werden, die Namen bleiben nach einem Neustart erhalten. Ein späterer Sprachwechsel benennt vorhandene Dienste nicht um.
 
@@ -64,7 +65,7 @@ Der Temperaturalarm ist ein Wassersensor, weil Apple kritische Meldungen nur fü
 | `bottleTimerMinutes` | 30 | Schalter startet den Timer, 0 = aus |
 
 ## Einschränkungen
-- BioFreshPlus wird noch nicht unterstützt.
+- BioFreshPlus wird als auswählbare HomeKit-Modi angezeigt, wenn die API BioFreshPlusControl samt unterstützten Modi meldet. Dafür wird kein unpassender Matter-Gerätetyp erzeugt.
 - Die API meldet keine Alarme. Das Plugin berechnet sie selbst, sie ersetzen nicht die Warnungen am Gerät und in der SmartDevice-App. Der Türalarm geht nur mit AutoDoor.
 - Der BottleTimer läuft im Plugin und ist nicht mit dem Gerät abgeglichen. Restlaufzeit und kurze Fertigmeldung werden beim Homebridge-Zubehör gespeichert und nach einem Neustart wiederhergestellt.
 - Die Werte werden abgefragt, Änderungen von außen erscheinen verzögert.
