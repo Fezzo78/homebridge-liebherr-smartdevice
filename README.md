@@ -2,7 +2,9 @@
 
 [![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-liebherr-smartdevice.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/homebridge/wiki/Certified-Plugins)
 
-> Version 0.3.0: Adds optional native Matter temperature sensors per appliance zone when Matter is enabled on a Homebridge 2.x bridge. Existing HomeKit controls remain unchanged.
+[![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-liebherr-smartdevice.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/homebridge/wiki/Certified-Plugins)
+
+> Version 0.4.0: Adds native Matter controls for reported switches, the ice maker, presentation light and HydroBreeze fan. Existing HomeKit services remain unchanged.
 
 
 **English** | [Deutsch](README.de.md)
@@ -51,7 +53,7 @@ Each appliance is one accessory. Only the functions your appliance reports are c
 You can rename services in the Home app; names are kept after a restart. Changing the language later does not rename existing services.
 
 ## Matter (Homebridge 2.x)
-When Matter is enabled for the bridge hosting this platform, each reported appliance temperature zone is also published as a read-only Matter Temperature Sensor. Temperatures are reported in degrees Celsius. The refrigerator target temperature and appliance controls remain available through the existing HomeKit services; they are not exposed as a Matter room thermostat. Matter is optional and does not affect Homebridge 1.8 installations or bridges without Matter enabled.
+When Matter is enabled for the bridge hosting this platform, each reported appliance temperature zone is published as a read-only Matter Temperature Sensor. The plugin also publishes reported ToggleControl functions (such as SuperCool, SuperFrost, Party mode and Night mode) and the ice maker as Matter switches. MaxIce is a separate switch when the appliance reports support for it. PresentationLightControl is exposed as a dimmable Matter light, and HydroBreezeControl as a Matter fan with off, low, medium and high modes. Only controls actually reported by the appliance are created. The refrigerator target temperature is not exposed as a room thermostat, and AutoDoor is not presented as a door contact sensor. Matter is optional and does not affect Homebridge 1.8 installations or bridges without Matter enabled.
 
 ## Alarms and BottleTimer
 The temperature alarm is a leak sensor, because Apple allows critical alerts only for safety sensors; the message therefore mentions a leak. Door alarm and BottleTimer are motion sensors. Enable notifications (and critical alerts) in the Home app.
