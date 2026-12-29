@@ -298,16 +298,7 @@ class Platform {
               },
             },
           },
-        const uuid = this.api.hap.uuid.generate(`liebherr-matter-control-${unit.id}-${key}-light`);
-        try {
-          await matter.updateAccessoryState(uuid, 'levelControl', {
-            currentLevel: value > 0 ? Math.max(1, Math.min(254, Math.round(value / max * 254))) : 1,
-            minLevel: 1,
-            maxLevel: 254,
-          });
-        } catch (err) {
-          this.log.warn(`${unit.name} ${this.t.presentationlight}: Matter brightness update failed: ${err.message}`);
-        }
+        });
       }
     }
   }
