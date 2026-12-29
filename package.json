@@ -1,6 +1,6 @@
 {
   "name": "homebridge-liebherr-smartdevice",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "description": "Unofficial Homebridge plugin for Liebherr SmartDevice fridges, freezers and wine cabinets",
   "main": "index.js",
   "license": "MIT",
