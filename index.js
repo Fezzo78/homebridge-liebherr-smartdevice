@@ -35,6 +35,8 @@ class Platform {
     this.config = config || {};
     this.api = api;
     this.cached = new Map();
+    this.matterCached = new Map();
+    this.matterRegistered = new Set();
     this.units = new Map();
     this.seen = new Map();
     this.pendingTimers = new Set();
@@ -59,6 +61,11 @@ class Platform {
 
   configureAccessory(accessory) {
     this.cached.set(accessory.UUID, accessory);
+  }
+
+  // Matter accessories are cached separately from HAP PlatformAccessories.
+  configureMatterAccessory(accessory) {
+    this.matterCached.set(accessory.UUID, accessory);
   }
 
   // Eine gemeinsame Schleife: hält das Abfragelimit der Beta-API ein.
@@ -95,10 +102,51 @@ class Platform {
         if (item && Date.now() > (item.hold || 0)) item.update(control);
       }
       this.alarms(unit, controls);
+      await this.updateMatterTemperatures(unit, controls);
     } catch (err) {
       // Zu viele Anfragen oder abgelehnter Schlüssel: ganze Runde abbrechen. Offline-Gerät: weiter.
       if (err.fatal || [401, 403, 429].includes(err.status)) throw err;
       this.log.warn(`${device.nickname || device.deviceId}: ${err.message}`);
+    }
+  }
+
+  // Matter exposes measured appliance temperatures as read-only temperature sensors.
+  // A refrigerator setpoint is deliberately not modelled as a room thermostat.
+  async updateMatterTemperatures(unit, controls) {
+    const matter = this.api.matter;
+    if (!matter) return;
+
+    for (const control of controls) {
+      if (control.type !== 'TemperatureControl') continue;
+
+      const zoneId = control.zoneId ?? 0;
+      const uuid = this.api.hap.uuid.generate(`liebherr-matter-temperature-${unit.id}-${zoneId}`);
+      const zone = controls.filter((item) => item.type === 'TemperatureControl').length > 1
+        ? ` ${this.t[String(control.zonePosition).toLowerCase()] || Number(zoneId) + 1}` : '';
+      const displayName = `${unit.name}${zone} ${this.t.temperature}`;
+      const measuredValue = control.value == null ? null : Math.round(celsius(control.value, control.unit) * 100);
+      const cached = this.matterCached.get(uuid);
+
+      try {
+        if (!this.matterRegistered.has(uuid)) {
+          await matter.registerPlatformAccessories(PLUGIN, PLATFORM, [{
+            UUID: uuid,
+            displayName,
+            deviceType: matter.deviceTypes.TemperatureSensor,
+            manufacturer: 'Liebherr',
+            model: unit.acc.getService(this.api.hap.Service.AccessoryInformation)
+              .getCharacteristic(this.api.hap.Characteristic.Model).value || 'SmartDevice',
+            serialNumber: `${unit.id}-${zoneId}`,
+            context: cached?.context || { deviceId: unit.id, zoneId },
+            clusters: { temperatureMeasurement: { measuredValue } },
+          }]);
+          this.matterRegistered.add(uuid);
+        }
+
+        await matter.updateAccessoryState(uuid, 'temperatureMeasurement', { measuredValue });
+      } catch (err) {
+        this.log.warn(`${displayName}: Matter update failed: ${err.message}`);
+      }
     }
   }
 
