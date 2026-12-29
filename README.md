@@ -32,6 +32,12 @@ Manual `config.json` entry:
 { "platform": "LiebherrSmartDevice", "apiKey": "YOUR-KEY", "pollSeconds": 30, "language": "en" }
 ```
 
+## Beta testing: door-alarm diagnostics
+
+This pre-release logs the names, types and selected non-sensitive status fields of controls returned by the HomeAPI, once per control. It does not create a door sensor yet. Please share the relevant `[Beta-Diagnose]` log lines when testing. API keys and credential-like fields are never logged.
+
+This is a diagnostic beta for identifying the door/alarm data exposed by your appliance. It is not the stable 0.1.3 feature release.
+
 ## What you see in the Home app
 Each appliance is one accessory. Only the functions your appliance reports are created.
 

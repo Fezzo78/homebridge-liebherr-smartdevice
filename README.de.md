@@ -32,6 +32,12 @@ Manueller Eintrag in der `config.json`:
 { "platform": "LiebherrSmartDevice", "apiKey": "DEIN-SCHLUESSEL", "pollSeconds": 30, "language": "de" }
 ```
 
+## Beta-Test: Diagnose des Türalarms
+
+Diese Vorabversion protokolliert einmalig je Steuerung die Namen, Typen und ausgewählte nicht-sensible Statusfelder, die von der HomeAPI geliefert werden. Sie legt noch keinen Türsensor an. Bitte stelle zum Testen die relevanten Logzeilen mit `[Beta-Diagnose]` bereit. API-Schlüssel und Zugangsdaten werden nicht protokolliert.
+
+Dies ist eine Diagnose-Beta zur Ermittlung der vom Gerät bereitgestellten Tür-/Alarmdaten und noch nicht die stabile Funktionsversion 0.1.3.
+
 ## Das siehst du in der Home-App
 Jedes Gerät ist ein Zubehör. Angelegt werden nur die Funktionen, die dein Gerät meldet.
 

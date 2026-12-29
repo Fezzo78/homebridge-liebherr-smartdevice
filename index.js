@@ -35,6 +35,7 @@ class Platform {
     this.cached = new Map();
     this.units = new Map();
     this.seen = new Map();
+    this.diagnosedControls = new Set();
     this.t = TEXT[this.config.language] || TEXT.en;
     if (!this.config.apiKey) {
       log.warn(this.t.missing);
@@ -83,6 +84,7 @@ class Platform {
       this.revive(unit.acc);
       this.seen.set(unit.acc.UUID, Date.now());
       for (const control of controls) {
+        this.logControlDiagnostics(unit, control);
         const key = `${control.name}-${control.zoneId ?? 0}`;
         if (!unit.items.has(key)) unit.items.set(key, this.add(unit, key, control, controls));
         const item = unit.items.get(key);
@@ -94,6 +96,26 @@ class Platform {
       if (err.fatal || [401, 403, 429].includes(err.status)) throw err;
       this.log.warn(`${device.nickname || device.deviceId}: ${err.message}`);
     }
+  }
+
+  // Beta diagnostics: log control metadata once, without credentials or arbitrary payloads.
+  logControlDiagnostics(unit, control) {
+    const id = `${unit.id}:${control.name}:${control.type}:${control.zoneId ?? ''}`;
+    if (this.diagnosedControls.has(id)) return;
+    this.diagnosedControls.add(id);
+
+    const hidden = /token|key|auth|secret|password|serial|device.?id/i;
+    const fields = Object.keys(control).filter((key) => !hidden.test(key)).sort();
+    const safeFields = {};
+    for (const key of ['value', 'state', 'status', 'active', 'enabled', 'alarm', 'doorState',
+      'doorStatus', 'isOpen', 'open', 'delay', 'zoneId', 'zonePosition', 'currentMode',
+      'iceMakerMode', 'unit', 'target']) {
+      const value = control[key];
+      if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
+        if (value !== undefined) safeFields[key] = value;
+      }
+    }
+    this.log.info(`[Beta-Diagnose] ${unit.name}: ${control.name} (${control.type}); Felder: ${fields.join(', ')}; Status: ${JSON.stringify(safeFields)}`);
   }
 
   // Veraltete Werte als „Keine Antwort“ melden, auch für Geräte, die seit dem Start fehlen.
