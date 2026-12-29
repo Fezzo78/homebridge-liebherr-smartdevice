@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Persist BottleTimer deadline and completion notification in the Homebridge accessory context and restore them after a restart
+
 ## 0.4.0
 - Add a native Matter dimmable light for PresentationLightControl
 - Add a native Matter fan for HydroBreeze with off, low, medium and high modes
