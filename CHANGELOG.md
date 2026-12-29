@@ -1,10 +1,10 @@
 # Changelog
 
 ## 0.4.0
-- Add native Matter on/off controls for reported toggle functions and the ice maker (including MaxIce when supported)
 - Add a native Matter dimmable light for PresentationLightControl
 - Add a native Matter fan for HydroBreeze with off, low, medium and high modes
 - Keep the existing Matter temperature sensors and all HomeKit services unchanged
+- Deliberately keep generic appliance modes in HomeKit because Matter has no accurate stateful generic on/off device type for them
 
 ## 0.3.0
 - Add optional native Matter temperature sensors for each reported appliance zone (Homebridge 2.x with Matter enabled)
