@@ -242,7 +242,7 @@ class Platform {
         const fanMode = fanTypes?.FanMode || { Off: 0, Low: 1, Medium: 2, High: 3 };
         const sequence = fanTypes?.FanModeSequence?.OffLowMedHigh ?? 0;
         const mode = [fanMode.Off, fanMode.Low, fanMode.Medium, fanMode.High][level];
-        const percent = level * 33;
+        const percent = [0, 33, 66, 100][level];
         await publish({
           id: `${key}-fan`,
           name: this.t.hydrobreeze,
@@ -288,7 +288,7 @@ class Platform {
           },
           handlers: {
             onOff: {
-              on: async () => send({ target: Math.max(1, Number(control.max) || 5) }),
+              on: async () => (value > 0 ? undefined : send({ target: Math.max(1, Number(control.max) || 5) })),
               off: async () => send({ target: 0 }),
             },
             levelControl: {
