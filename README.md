@@ -1,6 +1,6 @@
 # homebridge-liebherr-smartdevice
 
-> Version 0.2.3: Alarm states reset when API values are missing; BottleTimer timeouts are cleaned up on shutdown and cancellation. Alarms are calculated by this plugin and are not native Liebherr cloud alarms.
+> Version 0.3.0: Adds optional native Matter temperature sensors per appliance zone when Matter is enabled on a Homebridge 2.x bridge. Existing HomeKit controls remain unchanged.
 
 
 **English** | [Deutsch](README.de.md)
