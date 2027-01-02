@@ -1,5 +1,14 @@
 # Changelog
 
+
+## 0.4.4
+
+- Verhindert neue Polling-Runden nach dem Homebridge-Shutdown, auch wenn eine API-Anfrage noch offen war. / Prevents new polling cycles after Homebridge shutdown, including when an API request was still in flight.
+
+## 0.4.3
+
+- Matter-Licht und Stufenwahl korrigiert / Fixed Matter light and level selection
+
 ## 0.4.2
 - Add HomeKit BioFreshPlus mode switches using only the modes reported as supported by the appliance
 - Persist BottleTimer deadline and completion notification in the Homebridge accessory context and restore them after a restart

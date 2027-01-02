@@ -40,6 +40,7 @@ class Platform {
     this.units = new Map();
     this.seen = new Map();
     this.pendingTimers = new Set();
+    this.stopping = false;
     this.t = TEXT[this.config.language] || TEXT.en;
     if (!this.config.apiKey) {
       log.warn(this.t.missing);
@@ -52,6 +53,7 @@ class Platform {
       this.run();
     });
     api.on('shutdown', () => {
+      this.stopping = true;
       clearTimeout(this.timer);
       clearInterval(this.watchdog);
       for (const timer of this.pendingTimers) clearTimeout(timer);
@@ -70,13 +72,17 @@ class Platform {
 
   // Eine gemeinsame Schleife: hält das Abfragelimit der Beta-API ein.
   async run() {
+    if (this.stopping) return;
     let wait = 300;
     try {
       // Die API liefert nur verbundene Geräte: jede Runde neu lesen, nichts löschen.
       this.devices = await this.cloud.api('devices');
       if (!this.devices.length && !this.warned) this.log.warn(this.t.none);
       this.warned = !this.devices.length;
-      for (const device of this.devices) await this.poll(device);
+      for (const device of this.devices) {
+        if (this.stopping) return;
+        await this.poll(device);
+      }
       if (this.devices.length) wait = Math.max(Number(this.config.pollSeconds) || 30, 30, (this.devices.length + 1) * 5);
     } catch (err) {
       if (err.fatal) {
@@ -85,10 +91,11 @@ class Platform {
       }
       this.log.warn(`${err.message} (${this.t.retry})`);
     }
-    this.timer = setTimeout(() => this.run(), wait * 1000);
+    if (!this.stopping) this.timer = setTimeout(() => this.run(), wait * 1000);
   }
 
   async poll(device) {
+    if (this.stopping) return;
     try {
       const controls = await this.cloud.api(`devices/${device.deviceId}/controls`);
       const unit = this.units.get(device.deviceId) || this.setup(device);
@@ -190,6 +197,15 @@ class Platform {
       const key = `${control.name}-${zoneId}`;
       const item = {};
       const send = (data) => this.send(unit, item, control, data);
+      // Handler werden nur einmal registriert, deshalb immer den letzten Stand lesen
+      this.latestControls ||= new Map();
+      const stateKey = `${unit.id}-${key}`;
+      this.latestControls.set(stateKey, control);
+      const latest = () => this.latestControls.get(stateKey);
+      const light = async (target) => {
+        await send({ target });
+        this.latestControls.set(stateKey, { ...latest(), value: target });
+      };
 
       if (control.type === 'HydroBreezeControl') {
         const level = Math.max(0, BREEZE.indexOf(String(control.currentMode || 'OFF').toUpperCase()));
@@ -243,13 +259,13 @@ class Platform {
           },
           handlers: {
             onOff: {
-              on: async () => (value > 0 ? undefined : send({ target: Math.max(1, Number(control.max) || 5) })),
-              off: async () => send({ target: 0 }),
+              on: async () => (Number(latest().value) > 0 ? undefined : light(Number(latest().max) || 5)),
+              off: async () => light(0),
             },
             levelControl: {
               moveToLevel: async (args) => {
                 const level = Math.max(1, Math.min(254, Number(args?.level) || 1));
-                return send({ target: Math.ceil((level / 254) * (Number(control.max) || 5)) });
+                return light(Math.ceil((level / 254) * (Number(latest().max) || 5)));
               },
             },
           },
@@ -591,12 +607,20 @@ class Platform {
         const active = service.getCharacteristic(C.Active);
         const speed = service.getCharacteristic(C.RotationSpeed);
         const send = (level) => this.send(unit, item, latest, { hydroBreezeMode: BREEZE[level] });
-        set(speed, (v) => send(Math.min(3, Math.ceil(v / 33.4))));
-        set(active, (v) => {
+        let speedAt = 0;
+        set(speed, (v) => {
+          speedAt = Date.now();
+          return send(Math.min(3, Math.ceil(v / 33.4)));
+        });
+        set(active, async (v) => {
           const on = String(latest.currentMode).toUpperCase() !== 'OFF';
           // Beim Einschalten eine bereits laufende Stufe nicht überschreiben
           if (!v) return send(0);
-          return on ? undefined : send(2);
+          if (on) return undefined;
+          // Kurz warten: HomeKit schickt die gewählte Stufe oft gleichzeitig mit
+          const asked = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          return speedAt >= asked - 300 ? undefined : send(2);
         });
         return follow((c) => {
           const level = Math.max(0, BREEZE.indexOf(String(c.currentMode).toUpperCase()));
@@ -610,10 +634,18 @@ class Platform {
         const level = service.getCharacteristic(C.Brightness);
         const max = () => latest.max || 5;
         const send = (target) => this.send(unit, item, latest, { target });
-        set(level, (v) => send(Math.ceil((v / 100) * max())));
-        set(on, (v) => {
+        let levelAt = 0;
+        set(level, (v) => {
+          levelAt = Date.now();
+          return send(Math.ceil((v / 100) * max()));
+        });
+        set(on, async (v) => {
           if (!v) return send(0);
-          return latest.value > 0 ? undefined : send(max());
+          if (latest.value > 0) return undefined;
+          // Kurz warten: HomeKit schickt die Helligkeit oft gleichzeitig mit
+          const asked = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          return levelAt >= asked - 300 ? undefined : send(max());
         });
         return follow((c) => {
           on.updateValue(c.value > 0);
@@ -628,3 +660,4 @@ class Platform {
 }
 
 module.exports = (api) => api.registerPlatform(PLATFORM, Platform);
+module.exports.Platform = Platform;
